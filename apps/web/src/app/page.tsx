@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   BarChart3,
@@ -13,6 +13,7 @@ import {
   Laptop,
   Lock,
   PiggyBank,
+  Play,
   ShieldCheck,
   Smartphone,
   Wallet,
@@ -34,9 +35,32 @@ import {
   SpotlightCard,
 } from '@/components/EditorialEffects';
 
+const APK_DOWNLOAD_URL =
+  process.env.NEXT_PUBLIC_APK_DOWNLOAD_URL ||
+  'https://github.com/kylechristianybanez-star/tigomara/releases/download/v1.0.0/Tigomara.apk';
+
 export default function HomePage() {
   const { t } = useLanguage();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [activeChapter, setActiveChapter] = useState(0);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  const videoChapters = [
+    { sec: 0, label: t('web_video_ch1') },
+    { sec: 5, label: t('web_video_ch2') },
+    { sec: 10, label: t('web_video_ch3') },
+    { sec: 15, label: t('web_video_ch4') },
+    { sec: 20, label: t('web_video_ch5') },
+    { sec: 25, label: t('web_video_ch6') },
+  ];
+
+  const jumpToChapter = (sec: number, idx: number) => {
+    setActiveChapter(idx);
+    const el = videoRef.current;
+    if (!el) return;
+    el.currentTime = sec;
+    void el.play().catch(() => {});
+  };
 
   const features = [
     { icon: Wallet, title: t('wallet_title'), body: 'GCash, Maya, GoTyme, SeaBank, BPI, BDO, UnionBank, Coins.ph, Cash & custom wallets with safe transfers.' },
@@ -109,6 +133,16 @@ export default function HomePage() {
                   >
                     <Download className="h-4 w-4" />
                     {t('web_hero_secondary_cta')}
+                  </a>
+                </MagneticWrap>
+
+                <MagneticWrap>
+                  <a
+                    href="#tutorial"
+                    className="inline-flex items-center gap-2 rounded-full border border-[#8C6A3E]/60 bg-[#181A1F]/80 px-5 py-3.5 text-sm font-semibold text-[#E6C983] hover:bg-[#D4AF63]/15 transition"
+                  >
+                    <Play className="h-4 w-4 fill-current" />
+                    {t('web_video_cta')}
                   </a>
                 </MagneticWrap>
               </div>
@@ -207,6 +241,62 @@ export default function HomePage() {
           </div>
         </section>
       </HeroInteractiveStage>
+
+      {/* Section 2b: Product Tutorial & Promo Video */}
+      <section id="tutorial" className="border-t border-[#2D313B]/60 bg-[#0D0F14] py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <Reveal className="text-center max-w-2xl mx-auto">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#8C6A3E]/50 bg-[#181A1F] px-3.5 py-1 text-xs font-semibold text-[#E6C983]">
+              <Play className="h-3 w-3 fill-current" />
+              {t('web_video_eyebrow')}
+            </span>
+            <h2 className="mt-4 text-2xl sm:text-4xl font-bold text-[#FAF8F4]">
+              {t('web_video_title')}
+            </h2>
+            <p className="mt-3 text-sm sm:text-base text-[#A4A9B6]">
+              {t('web_video_subtitle')}
+            </p>
+          </Reveal>
+
+          <Reveal delayMs={100} className="mt-10">
+            <div className="overflow-hidden rounded-3xl border border-[#8C6A3E]/60 bg-[#111215] shadow-2xl shadow-[#D4AF63]/10">
+              <div className="relative aspect-video w-full bg-[#0B0C0F]">
+                <video
+                  ref={videoRef}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  poster="/media/tigomara-poster.png"
+                  onTimeUpdate={(e) => {
+                    const sec = e.currentTarget.currentTime;
+                    setActiveChapter(Math.min(5, Math.floor(sec / 5)));
+                  }}
+                  className="h-full w-full object-cover"
+                >
+                  <source src="/media/tigomara-tutorial.mp4" type="video/mp4" />
+                  Your browser does not support HTML5 video.
+                </video>
+              </div>
+              <div className="grid grid-cols-2 gap-2 border-t border-[#2D313B] bg-[#16181F] p-3 sm:grid-cols-3 lg:grid-cols-6">
+                {videoChapters.map((ch, idx) => (
+                  <button
+                    key={ch.label}
+                    type="button"
+                    onClick={() => jumpToChapter(ch.sec, idx)}
+                    className={`rounded-xl border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                      activeChapter === idx
+                        ? 'border-[#E6C983] bg-[#D4AF63]/20 text-[#F0DCA6]'
+                        : 'border-[#2D313B] bg-[#111215] text-[#A4A9B6] hover:border-[#8C6A3E] hover:text-[#FAF8F4]'
+                    }`}
+                  >
+                    {ch.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </section>
 
       {/* Section 3: Interactive Product Preview Across Devices */}
       <section className="border-t border-[#2D313B]/60 bg-[#0E1014] py-20">
@@ -407,7 +497,7 @@ export default function HomePage() {
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <a
-                  href="/downloads/Tigomara.apk"
+                  href={APK_DOWNLOAD_URL}
                   download="Tigomara.apk"
                   className="tg-sheen inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#D4AF63] to-[#E6C983] px-6 py-3 text-sm font-bold text-[#111215]"
                 >

@@ -24,6 +24,7 @@ export function PublicHeader() {
         </Link>
 
         <nav className="hidden lg:flex items-center gap-6 text-sm text-[#C8CCD6]" aria-label="Primary">
+          <Link href="/#tutorial" className="hover:text-[#D4AF63] transition">{t('web_nav_video')}</Link>
           <Link href="/#features" className="hover:text-[#D4AF63] transition">{t('web_nav_features')}</Link>
           <Link href="/#how" className="hover:text-[#D4AF63] transition">{t('web_nav_how')}</Link>
           <Link href="/#faq" className="hover:text-[#D4AF63] transition">{t('web_nav_faq')}</Link>
@@ -62,6 +63,7 @@ export function PublicHeader() {
 
       {open && (
         <div className="md:hidden border-t border-[#2D313B] bg-[#181A1F] px-4 py-4 space-y-3">
+          <Link onClick={() => setOpen(false)} href="/#tutorial" className="block py-1.5 text-sm text-[#E6C983] font-semibold">{t('web_nav_video')}</Link>
           <Link onClick={() => setOpen(false)} href="/#features" className="block py-1.5 text-sm text-[#FAF8F4]">{t('web_nav_features')}</Link>
           <Link onClick={() => setOpen(false)} href="/#how" className="block py-1.5 text-sm text-[#FAF8F4]">{t('web_nav_how')}</Link>
           <Link onClick={() => setOpen(false)} href="/#faq" className="block py-1.5 text-sm text-[#FAF8F4]">{t('web_nav_faq')}</Link>

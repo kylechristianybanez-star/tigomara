@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -33,7 +33,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { t } = useLanguage();
-  const { isOnline, pendingSyncCount, syncNow, email, notifications } = useFinance();
+  const { userId, loading, isOnline, pendingSyncCount, syncNow, email, notifications } = useFinance();
+
+  useEffect(() => {
+    if (!loading && !userId) {
+      const next = pathname?.startsWith('/app') ? `?next=${encodeURIComponent(pathname)}` : '';
+      router.replace(`/auth/login${next}`);
+    }
+  }, [loading, userId, pathname, router]);
 
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 
