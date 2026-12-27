@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Tigomara Android Adaptive Foreground">
+  <title>Tigomara Android Adaptive Icon Foreground</title>
+  <defs>
+    <linearGradient id="tga-gold" x1="256" y1="256" x2="768" y2="768" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E6C983"/>
+      <stop offset="55%" stop-color="#D4AF63"/>
+      <stop offset="100%" stop-color="#8C6A3E"/>
+    </linearGradient>
+    <linearGradient id="tga-hi" x1="300" y1="280" x2="724" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F0DCA6"/>
+      <stop offset="100%" stop-color="#D4AF63"/>
+    </linearGradient>
+  </defs>
+  <!-- Centered inside Android 66% safe zone (diameter ~676px) -->
+  <g transform="translate(512,512) scale(0.68) translate(-512,-512)">
+    <path d="M 744 352 A 280 280 0 1 1 512 232" fill="none" stroke="#8C6A3E" stroke-width="24" stroke-linecap="round" opacity="0.65"/>
+    <path d="M 272 342 C 352 288 672 288 752 342 L 718 418 C 646 374 378 374 306 418 Z" fill="url(#tga-hi)"/>
+    <path d="M 456 382 L 568 382 L 556 760 C 556 782 538 798 512 798 C 486 798 468 782 468 760 Z" fill="url(#tga-gold)"/>
+    <path d="M 336 530 C 336 626 392 698 432 722" fill="none" stroke="url(#tga-hi)" stroke-width="38" stroke-linecap="round"/>
+    <path d="M 688 530 C 688 626 632 698 592 722" fill="none" stroke="url(#tga-hi)" stroke-width="38" stroke-linecap="round"/>
+    <circle cx="716" cy="252" r="36" fill="#E6C983"/>
+  </g>
+</svg>

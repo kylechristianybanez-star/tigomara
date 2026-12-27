@@ -1,0 +1,2 @@
+-keep class com.tigomara.ocr.** { *; }
+-keep class com.google.mlkit.vision.text.** { *; }

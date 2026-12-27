@@ -1,0 +1,38 @@
+// Top-level build file where you can add configuration options common to all sub-projects/modules.
+
+buildscript {
+  repositories {
+    google()
+    mavenCentral()
+  }
+  dependencies {
+    classpath('com.android.tools.build:gradle')
+    classpath('com.facebook.react:react-native-gradle-plugin')
+    def kotlinVersion = findProperty('android.kotlinVersion')
+    classpath(kotlinVersion ? "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion" : 'org.jetbrains.kotlin:kotlin-gradle-plugin')
+  }
+}
+
+allprojects {
+  repositories {
+    google()
+    mavenCentral()
+    maven { url 'https://www.jitpack.io' }
+  }
+}
+
+ext {
+  ndkVersion = "28.2.13676358"
+}
+apply plugin: "expo-root-project"
+apply plugin: "com.facebook.react.rootproject"
+
+subprojects { sub ->
+  if (sub.name == 'react-native-worklets' || sub.name == 'react-native-reanimated' || sub.name == 'react-native-gesture-handler' || sub.name == 'expo-modules-core') {
+    sub.afterEvaluate {
+      if (sub.plugins.hasPlugin('com.android.library')) {
+        sub.android.externalNativeBuild.cmake.buildStagingDirectory = new File("C:/tgcxx/${sub.name}")
+      }
+    }
+  }
+}

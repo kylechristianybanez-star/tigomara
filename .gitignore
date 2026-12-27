@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Environment & Secrets
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*.local
+!.env.example
+
+# Android Signing & Keystores (NEVER COMMIT)
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+.tigomara-signing/
+
+# Build Outputs
+packages/shared/dist/
+apps/web/.next/
+apps/web/out/
+apps/mobile/.expo/
+apps/mobile/dist/
+apps/mobile/android/build/
+apps/mobile/android/app/build/
+apps/mobile/android/.gradle/
+apps/mobile/android/local.properties
+apps/mobile/modules/tigomara-ocr/android/build/
+*.tsbuildinfo
+
+# Release binaries (kept locally in release/, excluded from Git pushes)
+*.apk
+*.aab
+apps/web/public/downloads/*.apk
+
+# Logs & OS Files
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+Thumbs.db
+coverage/
+tmp/
+.cache/

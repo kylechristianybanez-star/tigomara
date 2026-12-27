@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+:root {
+  --bg-obsidian: #111215;
+  --bg-surface: #181a1f;
+  --bg-card: #1f222a;
+  --border-dark: #2d313b;
+  --gold: #d4af63;
+  --gold-hi: #e6c983;
+  --bronze: #8c6a3e;
+  --ivory: #faf8f4;
+  --slate: #6b707c;
+  --warm-gray: #f2efe9;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background-color: var(--bg-obsidian);
+  color: var(--ivory);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Safe area utilities for iPhone notch / Dynamic Island / home indicator */
+.safe-pt {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.safe-pb {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Premium Gold Button Hover Sheen */
+.tg-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.tg-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-120%) skewX(-20deg);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.35),
+    transparent
+  );
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.tg-sheen:hover::after {
+  transform: translateX(120%) skewX(-20deg);
+}
+
+/* Staggered Hero Entrance */
+@keyframes tgFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.tg-hero-enter {
+  opacity: 0;
+  animation: tgFadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Directional Scroll Reveal */
+.tg-reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tg-reveal.tg-reveal-left {
+  transform: translate3d(-24px, 0, 0);
+}
+.tg-reveal.tg-reveal-right {
+  transform: translate3d(24px, 0, 0);
+}
+.tg-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tg-hero-enter,
+  .tg-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+  .tg-sheen::after {
+    display: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

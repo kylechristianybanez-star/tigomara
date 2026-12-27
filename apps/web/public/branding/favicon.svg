@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Tigomara Favicon">
+  <title>Tigomara Favicon</title>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="#111215"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="none" stroke="#D4AF63" stroke-width="2"/>
+  <path d="M 15 21 C 21 17 43 17 49 21 L 46 27 C 41 24 23 24 18 27 Z" fill="#E6C983"/>
+  <path d="M 28 24 L 36 24 L 35 49 C 35 51 34 52 32 52 C 30 52 29 51 29 49 Z" fill="#D4AF63"/>
+  <path d="M 19 34 C 19 41 23 45 26 47" fill="none" stroke="#E6C983" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M 45 34 C 45 41 41 45 38 47" fill="none" stroke="#E6C983" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="46" cy="14" r="3" fill="#E6C983"/>
+</svg>

@@ -1,0 +1,32 @@
+{
+  "name": "Tigomara — Personal Finance",
+  "short_name": "Tigomara",
+  "description": "Every Peso Has a Purpose. Manage wallets, scan receipts with OCR, track budgets, bills, and savings in English, Filipino, and Bisaya.",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#111215",
+  "theme_color": "#111215",
+  "categories": ["finance", "productivity"],
+  "icons": [
+    {
+      "src": "/branding/pwa-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/branding/pwa-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/branding/pwa-icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

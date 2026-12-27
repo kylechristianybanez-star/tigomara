@@ -1,0 +1,20 @@
+{
+  "name": "tigomara-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tigomara — Personal Finance Management App, Public Website/PWA, and Android APK",
+  "scripts": {
+    "branding:generate": "node assets/branding/generate-assets.mjs",
+    "shared:build": "npm.cmd --prefix packages/shared run build",
+    "shared:test": "npm.cmd --prefix packages/shared test",
+    "web:dev": "npm.cmd --prefix apps/web run dev",
+    "web:build": "npm.cmd --prefix apps/web run build",
+    "web:typecheck": "npm.cmd --prefix apps/web run typecheck",
+    "mobile:start": "npx.cmd --prefix apps/mobile expo start",
+    "mobile:typecheck": "npx.cmd --prefix apps/mobile tsc --noEmit",
+    "test:all": "npm.cmd --prefix packages/shared test"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
