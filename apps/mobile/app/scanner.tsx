@@ -38,6 +38,7 @@ export default function ScannerScreen() {
   const [mode, setMode] = useState<ReceiptExpenseMode>('total');
   const [walletId, setWalletId] = useState('');
   const [catId, setCatId] = useState('');
+  const [showRaw, setShowRaw] = useState(false);
 
   const activeWallets = wallets.filter((w) => !w.is_archived);
   const expenseCats = categories.filter((c) => c.kind === 'expense' && !c.is_archived);
@@ -81,7 +82,7 @@ export default function ScannerScreen() {
       Alert.alert('Camera permission required to scan receipts.');
       return;
     }
-    const res = await ImagePicker.launchCameraAsync({ quality: 0.9, allowsEditing: true });
+    const res = await ImagePicker.launchCameraAsync({ quality: 0.9, allowsEditing: false });
     if (!res.canceled && res.assets[0]?.uri) {
       await processUri(res.assets[0].uri);
     }
@@ -91,7 +92,7 @@ export default function ScannerScreen() {
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       quality: 0.9,
-      allowsEditing: true,
+      allowsEditing: false,
     });
     if (!res.canceled && res.assets[0]?.uri) {
       await processUri(res.assets[0].uri);
@@ -133,10 +134,17 @@ export default function ScannerScreen() {
       let fileMime: 'image/jpeg' | 'image/png' | 'image/webp' | null = null;
       let fileSizeBytes: number | null = null;
 
-      // Read & validate magic bytes, then upload to private per-user folder when online
+      let uploadWarning: string | null = null;
+
+      // Resize large camera photos, validate magic bytes, and upload ArrayBuffer to private folder
       if (imageUri && isOnline) {
         try {
-          const fileObj = new File(imageUri);
+          const resized = await ImageManipulator.manipulateAsync(
+            imageUri,
+            [{ resize: { width: 1600 } }],
+            { compress: 0.85, format: ImageManipulator.SaveFormat.JPEG }
+          );
+          const fileObj = new File(resized.uri);
           const bytes = await fileObj.bytes();
           const byteCheck = validateReceiptFileBytes(bytes);
           if (!byteCheck.ok || !byteCheck.detectedMime) {
@@ -145,16 +153,19 @@ export default function ScannerScreen() {
           }
           const ext = byteCheck.detectedMime === 'image/png' ? 'png' : byteCheck.detectedMime === 'image/webp' ? 'webp' : 'jpg';
           const uploadPath = `${userId}/${Date.now()}.${ext}`;
+          const arrayBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
           const { error: upErr } = await supabase.storage
             .from('receipts')
-            .upload(uploadPath, bytes, { contentType: byteCheck.detectedMime, upsert: false });
+            .upload(uploadPath, arrayBuffer, { contentType: byteCheck.detectedMime, upsert: false });
           if (!upErr) {
             storagePath = uploadPath;
             fileMime = byteCheck.detectedMime;
             fileSizeBytes = bytes.length;
+          } else {
+            uploadWarning = upErr.message;
           }
-        } catch {
-          // Gracefully continue saving receipt metadata if upload fails while offline/unstable
+        } catch (upCatch) {
+          uploadWarning = upCatch instanceof Error ? upCatch.message : 'Receipt image upload skipped.';
         }
       }
 
@@ -189,11 +200,17 @@ export default function ScannerScreen() {
       });
       if (error) Alert.alert(error.message);
       else {
-        Alert.alert('Saved', storagePath ? 'Receipt image & reconciled expense(s) saved privately.' : 'Receipt & reconciled expense(s) confirmed.');
+        const msg = storagePath
+          ? 'Receipt image & reconciled expense(s) saved privately.'
+          : uploadWarning
+            ? `Receipt expense saved, but image upload failed: ${uploadWarning}`
+            : 'Receipt & reconciled expense(s) confirmed.';
+        Alert.alert('Saved', msg);
         setImageUri(null);
         setMerchant('');
         setReceiptNo('');
         setTotal('');
+        setRawText('');
         setItems([]);
         await refresh();
       }
@@ -276,6 +293,17 @@ export default function ScannerScreen() {
           </Pressable>
         ))}
       </ScrollView>
+
+      {rawText ? (
+        <View style={styles.itemsBox}>
+          <Pressable onPress={() => setShowRaw((v) => !v)}>
+            <Text style={[styles.itemsTitle, { color: brandColors.goldHighlight }]}>
+              {showRaw ? 'Hide Raw OCR Text ▲' : 'Show Raw OCR Text ▼'}
+            </Text>
+          </Pressable>
+          {showRaw ? <Text style={styles.note}>{rawText}</Text> : null}
+        </View>
+      ) : null}
 
       <Pressable onPress={confirmSave} disabled={saving} style={[styles.cta, saving && { opacity: 0.6 }]}>
         <Text style={styles.ctaText}>{saving ? t('status_saving') : t('ocr_confirm_save')}</Text>

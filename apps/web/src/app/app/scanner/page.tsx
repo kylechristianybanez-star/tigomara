@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { Camera, RotateCw, Upload, AlertTriangle, CheckCircle2, Trash2 } from 'lucide-react';
 import {
   buildReceiptFingerprint,
@@ -54,43 +55,129 @@ export default function ScannerPage() {
   const activeWallets = wallets.filter((w) => !w.is_archived);
   const expenseCats = categories.filter((c) => c.kind === 'expense' && !c.is_archived);
 
+  useEffect(() => {
+    if (!walletId && activeWallets[0]?.id) {
+      setWalletId(activeWallets[0].id);
+    }
+  }, [walletId, activeWallets]);
+
+  useEffect(() => {
+    return () => {
+      if (imageUrl) URL.revokeObjectURL(imageUrl);
+    };
+  }, [imageUrl]);
+
   const fingerprint = buildReceiptFingerprint(merchant || null, rDate || null, Number(total) || null, receiptNo || null);
   const isDuplicate = receipts.some((r) => r.fingerprint && r.fingerprint === fingerprint);
 
-  async function handleFile(file: File) {
-    setStatusMsg(null);
-    const buf = new Uint8Array(await file.arrayBuffer());
-    const check = validateReceiptFileBytes(buf, file.type);
-    if (!check.ok || !check.detectedMime) {
-      setStatusMsg({ kind: 'err', text: t(check.errorCode ?? 'err_receipt_invalid_format') });
-      return;
+  async function buildOcrCanvas(sourceImg: HTMLImageElement): Promise<{ normalizedBlob: Blob; ocrCanvas: HTMLCanvasElement }> {
+    const maxW = 1600;
+    const scale = sourceImg.naturalWidth > maxW ? maxW / sourceImg.naturalWidth : 1;
+    const width = Math.max(1, Math.round(sourceImg.naturalWidth * scale));
+    const height = Math.max(1, Math.round(sourceImg.naturalHeight * scale));
+
+    const normCanvas = document.createElement('canvas');
+    normCanvas.width = width;
+    normCanvas.height = height;
+    const nCtx = normCanvas.getContext('2d');
+    if (!nCtx) throw new Error('Canvas unavailable');
+    nCtx.drawImage(sourceImg, 0, 0, width, height);
+
+    const normalizedBlob: Blob | null = await new Promise((res) =>
+      normCanvas.toBlob(res, 'image/jpeg', 0.88)
+    );
+    if (!normalizedBlob) throw new Error('Unable to encode normalized receipt image');
+
+    // Grayscale + contrast boost canvas improves thermal receipt OCR accuracy in Tesseract.js v6
+    const ocrCanvas = document.createElement('canvas');
+    ocrCanvas.width = width;
+    ocrCanvas.height = height;
+    const oCtx = ocrCanvas.getContext('2d');
+    if (!oCtx) return { normalizedBlob, ocrCanvas: normCanvas };
+    oCtx.drawImage(normCanvas, 0, 0);
+    try {
+      const imgData = oCtx.getImageData(0, 0, width, height);
+      const d = imgData.data;
+      const contrast = 1.35;
+      for (let i = 0; i < d.length; i += 4) {
+        const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        const boosted = Math.max(0, Math.min(255, Math.round((gray - 128) * contrast + 128)));
+        d[i] = boosted;
+        d[i + 1] = boosted;
+        d[i + 2] = boosted;
+      }
+      oCtx.putImageData(imgData, 0, 0);
+    } catch {
+      // Fallback to unadjusted canvas if imageData fails
     }
-    setImageBytes(buf);
-    setImageMime(check.detectedMime);
-    const url = URL.createObjectURL(new Blob([buf], { type: check.detectedMime }));
-    setImageUrl(url);
-    setRotation(0);
-    await runRealOcr(url);
+
+    return { normalizedBlob, ocrCanvas };
   }
 
-  async function runRealOcr(sourceUrl: string) {
+  async function loadImageElement(src: string): Promise<HTMLImageElement> {
+    const img = new Image();
+    img.src = src;
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error('Could not decode selected image. Please try a JPEG, PNG, or WebP photo.'));
+    });
+    return img;
+  }
+
+  async function handleFile(file: File) {
+    setStatusMsg(null);
+    let tempUrl: string | null = null;
+    try {
+      const rawBuf = new Uint8Array(await file.arrayBuffer());
+      const rawCheck = validateReceiptFileBytes(rawBuf, file.type);
+      if (!rawCheck.ok || !rawCheck.detectedMime) {
+        setStatusMsg({ kind: 'err', text: t(rawCheck.errorCode ?? 'err_receipt_invalid_format') });
+        return;
+      }
+
+      tempUrl = URL.createObjectURL(new Blob([rawBuf], { type: rawCheck.detectedMime }));
+      const img = await loadImageElement(tempUrl);
+      const { normalizedBlob, ocrCanvas } = await buildOcrCanvas(img);
+      const normBytes = new Uint8Array(await normalizedBlob.arrayBuffer());
+      const normCheck = validateReceiptFileBytes(normBytes, 'image/jpeg');
+      if (!normCheck.ok || !normCheck.detectedMime) {
+        setStatusMsg({ kind: 'err', text: t(normCheck.errorCode ?? 'err_receipt_invalid_format') });
+        return;
+      }
+
+      if (imageUrl) URL.revokeObjectURL(imageUrl);
+      const nextUrl = URL.createObjectURL(normalizedBlob);
+      setImageBytes(normBytes);
+      setImageMime(normCheck.detectedMime);
+      setImageUrl(nextUrl);
+      setRotation(0);
+      await runRealOcr(ocrCanvas);
+    } catch (err) {
+      setStatusMsg({ kind: 'err', text: err instanceof Error ? err.message : t('err_receipt_invalid_format') });
+    } finally {
+      if (tempUrl) URL.revokeObjectURL(tempUrl);
+    }
+  }
+
+  async function runRealOcr(source: HTMLCanvasElement | string) {
     setScanning(true);
     setProgress(5);
     setWarnings([]);
+    let worker: Awaited<ReturnType<typeof import('tesseract.js')['createWorker']>> | null = null;
     try {
       const { createWorker } = await import('tesseract.js');
-      const worker = await createWorker('eng', 1, {
+      worker = await createWorker('eng', 1, {
         logger: (m: { progress?: number }) => {
           if (typeof m.progress === 'number') setProgress(Math.round(m.progress * 100));
         },
       });
-      const result = await worker.recognize(sourceUrl);
-      await worker.terminate();
+      // Tesseract.js v6 requires { blocks: true } explicitly to populate blocks/paragraphs/lines
+      const result = await worker.recognize(source, {}, { blocks: true });
 
       const pageData = result.data as unknown as {
         text: string;
         confidence?: number;
-        blocks?: { paragraphs?: { lines?: { text: string; confidence?: number }[] }[] }[];
+        blocks?: { paragraphs?: { lines?: { text: string; confidence?: number }[] }[] }[] | null;
         lines?: { text: string; confidence?: number }[];
       };
       const rawLines =
@@ -125,33 +212,38 @@ export default function ScannerPage() {
     } catch (err) {
       setStatusMsg({ kind: 'err', text: `OCR error: ${err instanceof Error ? err.message : 'Unable to scan image'}` });
     } finally {
+      if (worker) await worker.terminate().catch(() => undefined);
       setScanning(false);
     }
   }
 
   async function rotateImage90() {
     if (!imageUrl || !imageMime) return;
-    const img = new Image();
-    img.src = imageUrl;
-    await new Promise<void>((resolve) => {
-      img.onload = () => resolve();
-    });
-    const canvas = document.createElement('canvas');
-    canvas.width = img.height;
-    canvas.height = img.width;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.translate(canvas.width / 2, canvas.height / 2);
-    ctx.rotate(Math.PI / 2);
-    ctx.drawImage(img, -img.width / 2, -img.height / 2);
-    const blob: Blob | null = await new Promise((res) => canvas.toBlob(res, imageMime, 0.92));
-    if (!blob) return;
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    const nextUrl = URL.createObjectURL(blob);
-    setImageBytes(bytes);
-    setImageUrl(nextUrl);
-    setRotation((r) => (r + 90) % 360);
-    await runRealOcr(nextUrl);
+    setStatusMsg(null);
+    try {
+      const img = await loadImageElement(imageUrl);
+      const canvas = document.createElement('canvas');
+      canvas.width = img.height;
+      canvas.height = img.width;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate(Math.PI / 2);
+      ctx.drawImage(img, -img.width / 2, -img.height / 2);
+      const blob: Blob | null = await new Promise((res) => canvas.toBlob(res, imageMime, 0.9));
+      if (!blob) return;
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      const nextUrl = URL.createObjectURL(blob);
+      const rotatedImg = await loadImageElement(nextUrl);
+      const { ocrCanvas } = await buildOcrCanvas(rotatedImg);
+      URL.revokeObjectURL(imageUrl);
+      setImageBytes(bytes);
+      setImageUrl(nextUrl);
+      setRotation((r) => (r + 90) % 360);
+      await runRealOcr(ocrCanvas);
+    } catch (err) {
+      setStatusMsg({ kind: 'err', text: err instanceof Error ? err.message : 'Unable to rotate image.' });
+    }
   }
 
   async function confirmAndSave(e: React.FormEvent) {
@@ -265,11 +357,12 @@ export default function ScannerPage() {
         <input
           ref={fileRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/*"
           capture="environment"
           className="hidden"
           onChange={(e) => {
             const f = e.target.files?.[0];
+            e.target.value = '';
             if (f) handleFile(f);
           }}
         />
@@ -284,10 +377,11 @@ export default function ScannerPage() {
           <Upload className="h-4 w-4 text-[#D4AF63]" /> {t('ocr_upload_gallery')}
           <input
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/*"
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
+              e.target.value = '';
               if (f) handleFile(f);
             }}
           />
@@ -327,6 +421,15 @@ export default function ScannerPage() {
 
         <form onSubmit={confirmAndSave} className={`${imageUrl ? 'lg:col-span-7' : 'lg:col-span-12'} rounded-2xl border border-[#2D313B] bg-[#181A1F] p-5 space-y-3`}>
           <h2 className="text-sm font-bold">{t('ocr_review_title')}</h2>
+
+          {activeWallets.length === 0 && (
+            <div className="rounded-xl border border-[#B45309]/50 bg-[#B45309]/15 px-3 py-2.5 text-xs text-[#FBBF24] flex flex-wrap items-center justify-between gap-2">
+              <span>{t('err_wallet_required')} Create a wallet before saving a scanned receipt.</span>
+              <Link href="/app/wallets" className="underline font-semibold text-[#FDE68A]">
+                {t('wallet_add')} →
+              </Link>
+            </div>
+          )}
 
           {isDuplicate && total && (
             <div className="rounded-xl bg-[#B45309]/25 px-3 py-2 text-xs text-[#FBBF24]">
@@ -379,6 +482,17 @@ export default function ScannerPage() {
                 </div>
               ))}
             </div>
+          )}
+
+          {rawText && (
+            <details className="rounded-xl border border-[#2D313B] bg-[#111215] px-3 py-2 text-xs">
+              <summary className="cursor-pointer font-semibold text-[#E6C983]">
+                Raw OCR Text
+              </summary>
+              <pre className="mt-2 whitespace-pre-wrap break-words text-[11px] text-[#A4A9B6] max-h-48 overflow-y-auto">
+                {rawText}
+              </pre>
+            </details>
           )}
 
           <button type="submit" className="w-full rounded-full bg-gradient-to-r from-[#D4AF63] to-[#E6C983] py-3 text-xs font-bold text-[#111215] cursor-pointer">

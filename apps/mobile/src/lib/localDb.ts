@@ -7,31 +7,36 @@ let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 export async function getLocalDb(): Promise<SQLite.SQLiteDatabase> {
   if (!dbPromise) {
     dbPromise = (async () => {
-      const db = await SQLite.openDatabaseAsync('tigomara_local.db');
-      await db.execAsync(`
-        PRAGMA journal_mode = WAL;
-        CREATE TABLE IF NOT EXISTS app_prefs (
-          key TEXT PRIMARY KEY NOT NULL,
-          value TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS entity_cache (
-          cache_key TEXT PRIMARY KEY NOT NULL,
-          payload_json TEXT NOT NULL,
-          updated_at TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS sync_queue (
-          id TEXT PRIMARY KEY NOT NULL,
-          operation TEXT NOT NULL,
-          table_name TEXT NOT NULL,
-          payload_json TEXT NOT NULL,
-          idempotency_key TEXT NOT NULL UNIQUE,
-          attempts INTEGER NOT NULL DEFAULT 0,
-          last_error TEXT,
-          status TEXT NOT NULL DEFAULT 'pending',
-          created_at TEXT NOT NULL
-        );
-      `);
-      return db;
+      try {
+        const db = await SQLite.openDatabaseAsync('tigomara_local.db');
+        await db.execAsync(`
+          PRAGMA journal_mode = WAL;
+          CREATE TABLE IF NOT EXISTS app_prefs (
+            key TEXT PRIMARY KEY NOT NULL,
+            value TEXT NOT NULL
+          );
+          CREATE TABLE IF NOT EXISTS entity_cache (
+            cache_key TEXT PRIMARY KEY NOT NULL,
+            payload_json TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+          );
+          CREATE TABLE IF NOT EXISTS sync_queue (
+            id TEXT PRIMARY KEY NOT NULL,
+            operation TEXT NOT NULL,
+            table_name TEXT NOT NULL,
+            payload_json TEXT NOT NULL,
+            idempotency_key TEXT NOT NULL UNIQUE,
+            attempts INTEGER NOT NULL DEFAULT 0,
+            last_error TEXT,
+            status TEXT NOT NULL DEFAULT 'pending',
+            created_at TEXT NOT NULL
+          );
+        `);
+        return db;
+      } catch (err) {
+        dbPromise = null;
+        throw err;
+      }
     })();
   }
   return dbPromise;

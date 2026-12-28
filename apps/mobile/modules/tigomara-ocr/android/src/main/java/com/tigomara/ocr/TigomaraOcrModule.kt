@@ -39,9 +39,16 @@ class TigomaraOcrModule : Module() {
                         var confSum = 0.0
                         var confCount = 0
 
-                        for (block in visionText.textBlocks) {
+                        val sortedBlocks = visionText.textBlocks.sortedWith(
+                            compareBy({ it.boundingBox?.top ?: Int.MAX_VALUE }, { it.boundingBox?.left ?: Int.MAX_VALUE })
+                        )
+
+                        for (block in sortedBlocks) {
                             val linesList = mutableListOf<Map<String, Any?>>()
-                            for (line in block.lines) {
+                            val sortedLines = block.lines.sortedWith(
+                                compareBy({ it.boundingBox?.top ?: Int.MAX_VALUE }, { it.boundingBox?.left ?: Int.MAX_VALUE })
+                            )
+                            for (line in sortedLines) {
                                 val elementsList = mutableListOf<Map<String, Any?>>()
                                 var lineConfSum = 0.0
                                 var lineConfCount = 0
@@ -99,6 +106,9 @@ class TigomaraOcrModule : Module() {
                     }
                     .addOnFailureListener { e ->
                         promise.reject("ERR_OCR_FAILED", e.localizedMessage ?: "ML Kit text recognition failed.", e)
+                    }
+                    .addOnCompleteListener {
+                        recognizer.close()
                     }
             } catch (e: Exception) {
                 promise.reject("ERR_OCR_LOAD", e.localizedMessage ?: "Unable to load receipt image.", e)

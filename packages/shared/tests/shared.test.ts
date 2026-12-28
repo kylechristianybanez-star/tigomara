@@ -263,6 +263,21 @@ describe('Philippine Receipt OCR Parser', () => {
     expect(parsed.warnings).not.toContain('missing_total');
   });
 
+  it('extracts split-line total amounts from Philippine thermal receipts', () => {
+    const splitReceipt = [
+      { text: 'SARI-SARI EXPRESS', confidence: 0.94 },
+      { text: 'OR#: 009182', confidence: 0.91 },
+      { text: 'Date: 12/28/2026', confidence: 0.92 },
+      { text: '2 x Rice 1kg 124.00', confidence: 0.93 },
+      { text: 'Eggs 1 doz 122.00', confidence: 0.92 },
+      { text: 'TOTAL DUE', confidence: 0.97 },
+      { text: '₱246.00', confidence: 0.98 },
+    ];
+    const parsed = parsePhilippineReceipt(splitReceipt);
+    expect(parsed.total_amount).toBe(246);
+    expect(parsed.warnings).not.toContain('missing_total');
+  });
+
   it('never silently invents missing total and warns on sparse blurry receipts', () => {
     const blurry = parsePhilippineReceipt([{ text: 'blurred', confidence: 0.31 }]);
     expect(blurry.total_amount).toBeNull();

@@ -891,9 +891,12 @@ function parsePhilippineReceipt(lines, fallbackRawText) {
   let total_amount = null;
   let totalConf = 0;
   let payment_method = null;
-  for (const line of cleanLines) {
+  const STANDALONE_AMOUNT_RE = /^\s*(?:php|₱|p\s?)?\s*-?\d{1,3}(?:,\d{3})*\.\d{2}\s*$/i;
+  for (let i = 0; i < cleanLines.length; i++) {
+    const line = cleanLines[i];
     const lower = line.text.toLowerCase();
-    const amt = parseLastAmount(line.text);
+    let amt = parseLastAmount(line.text);
+    let usedNextLine = false;
     if (!payment_method) {
       if (/\bgcash\b/i.test(line.text)) payment_method = "GCash";
       else if (/\b(maya|paymaya)\b/i.test(line.text)) payment_method = "Maya";
@@ -907,19 +910,38 @@ function parsePhilippineReceipt(lines, fallbackRawText) {
         payment_method = "Cash";
       }
     }
-    if (amt === null) continue;
-    if (/sub[\s-]*total/i.test(lower)) {
-      subtotal = amt;
-    } else if (/(discount|sc\/pwd|less\b|senior|pwd disc)/i.test(lower)) {
-      discount = Math.round((discount + amt) * 100) / 100;
-    } else if (/(vat\s*amount|12%\s*vat|tax\b|\bvat\b(?!\s*(reg|exempt|zero)))/i.test(lower) && !/vatable\s*sales/i.test(lower)) {
-      tax = amt;
-    } else if (/(grand\s*total|amount\s*due|total\s*due|total\s*amount|total\s*php|^total\b|\btotal\s*[:₱])/i.test(lower) && !/sub[\s-]*total|total\s*items|total\s*qty|total\s*disc/i.test(lower)) {
-      if (total_amount === null || amt >= total_amount || /grand\s*total|amount\s*due/i.test(lower)) {
-        total_amount = amt;
-        totalConf = line.confidence;
+    const isSubtotal = /sub[\s-]*total/i.test(lower);
+    const isDiscount = /(discount|sc\/pwd|less\b|senior|pwd disc)/i.test(lower);
+    const isTax = /(vat\s*amount|12%\s*vat|tax\b|\bvat\b(?!\s*(reg|exempt|zero)))/i.test(lower) && !/vatable\s*sales/i.test(lower);
+    const isTotal = /(grand\s*total|amount\s*payable|net\s*total|net\s*amount|amount\s*due|total\s*due|total\s*amount|total\s*php|^total\b|\btotal\s*[:₱])/i.test(lower) && !/sub[\s-]*total|total\s*items|total\s*qty|total\s*disc/i.test(lower);
+    if (amt === null && (isSubtotal || isDiscount || isTax || isTotal) && i + 1 < cleanLines.length) {
+      const nextText = cleanLines[i + 1].text;
+      if (STANDALONE_AMOUNT_RE.test(nextText)) {
+        amt = parseLastAmount(nextText);
+        if (amt !== null) usedNextLine = true;
+      } else {
+        const nextAmt = parseLastAmount(nextText);
+        const remainder = nextText.replace(AMOUNT_TOKEN_RE, "").replace(/[:\s₱\-]+/g, "");
+        if (nextAmt !== null && remainder.length === 0) {
+          amt = nextAmt;
+          usedNextLine = true;
+        }
       }
     }
+    if (amt === null) continue;
+    if (isSubtotal) {
+      subtotal = amt;
+    } else if (isDiscount) {
+      discount = Math.round((discount + amt) * 100) / 100;
+    } else if (isTax) {
+      tax = amt;
+    } else if (isTotal) {
+      if (total_amount === null || amt >= total_amount || /grand\s*total|amount\s*due|amount\s*payable|net\s*total/i.test(lower)) {
+        total_amount = amt;
+        totalConf = usedNextLine ? cleanLines[i + 1].confidence : line.confidence;
+      }
+    }
+    if (usedNextLine) i++;
   }
   if (total_amount === null) {
     warnings.push("missing_total");

@@ -37,7 +37,9 @@ import {
 
 const APK_DOWNLOAD_URL =
   process.env.NEXT_PUBLIC_APK_DOWNLOAD_URL ||
-  'https://github.com/kylechristianybanez-star/tigomara/releases/download/v1.0.0/Tigomara.apk';
+  'https://github.com/kylechristianybanez-star/tigomara/releases/download/v1.0.1/Tigomara.apk';
+const APK_RELEASE_PAGE_URL =
+  'https://github.com/kylechristianybanez-star/tigomara/releases/tag/v1.0.1';
 
 export default function HomePage() {
   const { t } = useLanguage();
@@ -492,17 +494,30 @@ export default function HomePage() {
                 <Smartphone className="h-6 w-6" />
               </div>
               <h3 className="mt-5 text-2xl font-bold">{t('web_download_android_title')}</h3>
-              <p className="mt-3 text-sm leading-relaxed text-[#B9BEC9] flex-1">
+              <p className="mt-3 text-sm leading-relaxed text-[#B9BEC9]">
                 {t('web_download_android_desc')}
               </p>
-              <div className="mt-6 flex flex-wrap gap-3">
+              <ol className="mt-4 space-y-1.5 text-xs text-[#A4A9B6] list-decimal list-inside flex-1">
+                <li>If you opened this inside Facebook or Messenger, tap <strong className="text-[#FAF8F4]">⋯ → Open in Chrome</strong> first.</li>
+                <li>Tap <strong className="text-[#FAF8F4]">Download Android APK (v1.0.1 · 49.3 MB)</strong> below.</li>
+                <li>Open the downloaded file, allow installs from your browser, and launch <strong className="text-[#FAF8F4]">Tigomara</strong>.</li>
+              </ol>
+              <div className="mt-6 flex flex-wrap items-center gap-3">
                 <a
                   href={APK_DOWNLOAD_URL}
-                  download="Tigomara.apk"
+                  rel="noopener noreferrer"
                   className="tg-sheen inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#D4AF63] to-[#E6C983] px-6 py-3 text-sm font-bold text-[#111215]"
                 >
                   <Download className="h-4 w-4" />
-                  {t('action_download_apk')}
+                  {t('action_download_apk')} (v1.0.1 · 49.3 MB)
+                </a>
+                <a
+                  href={APK_RELEASE_PAGE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#8C6A3E]/70 px-5 py-3 text-xs font-semibold text-[#E6C983] hover:bg-[#D4AF63]/15 transition"
+                >
+                  GitHub Release Page
                 </a>
               </div>
             </div>

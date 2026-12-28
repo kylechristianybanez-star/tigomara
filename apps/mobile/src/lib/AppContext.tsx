@@ -169,8 +169,12 @@ export function MobileProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refresh = useCallback(async () => {
-    const queue = await listSyncQueue();
-    setPendingSyncCount(queue.length);
+    try {
+      const queue = await listSyncQueue();
+      setPendingSyncCount(queue.length);
+    } catch {
+      setPendingSyncCount(0);
+    }
 
     try {
       const net = await Network.getNetworkStateAsync();
@@ -353,9 +357,15 @@ export function MobileProvider({ children }: { children: React.ReactNode }) {
 
   const setLanguage = useCallback(async (next: LanguageCode) => {
     setLang(next);
-    await saveLanguagePref(next);
+    try {
+      await saveLanguagePref(next);
+    } catch {
+      // Keep selected language active in memory even if local storage write fails
+    }
     if (userId) {
-      supabase.from('user_settings').update({ language: next }).eq('user_id', userId).then(() => undefined);
+      Promise.resolve(
+        supabase.from('user_settings').update({ language: next }).eq('user_id', userId)
+      ).catch(() => undefined);
     }
   }, [userId]);
 
@@ -367,11 +377,17 @@ export function MobileProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     (async () => {
-      const [savedLang, ob] = await Promise.all([getSavedLanguage(), getOnboardingDone()]);
-      setLang(savedLang);
-      setOnboardingDoneState(ob);
-      await refresh();
-      setReady(true);
+      try {
+        const savedLang = await getSavedLanguage();
+        setLang(savedLang);
+        const ob = await getOnboardingDone();
+        setOnboardingDoneState(ob);
+        await refresh();
+      } catch {
+        // Ensure app always exits splash/loading gate even if local storage/network errors
+      } finally {
+        setReady(true);
+      }
     })();
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
