@@ -42,6 +42,13 @@ if (hasTigomaraSigning) {
       `$1signingConfig hasTigomaraSigning ? signingConfigs.release : signingConfigs.debug`
     );
 
+    if (!src.includes('dependenciesInfo {')) {
+      src = src.replace(
+        /android\s*\{/,
+        `android {\n    dependenciesInfo {\n        includeInApk = false\n        includeInBundle = false\n    }`
+      );
+    }
+
     mod.modResults.contents = src;
     return mod;
   });

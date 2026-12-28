@@ -310,7 +310,7 @@ export function parsePhilippineReceipt(lines: OcrInputLine[], fallbackRawText?: 
     if (m) {
       const name = m[1].trim();
       const total = Number(m[2].replace(/,/g, ''));
-      if (total > 0 && name.length >= 2 && !/\b(change|tender|cash|tin|tel|date|time|vat)\b/i.test(name)) {
+      if (total > 0 && name.length >= 2 && !/\b(change|tender|cash|tin|tel|date|time|vat|php|peso|pesos|total|subtotal|amount|due|paid|gcash|maya)\b/i.test(name)) {
         items.push({
           name: name.slice(0, 120),
           quantity: 1,

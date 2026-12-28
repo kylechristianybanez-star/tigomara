@@ -271,11 +271,13 @@ describe('Philippine Receipt OCR Parser', () => {
       { text: '2 x Rice 1kg 124.00', confidence: 0.93 },
       { text: 'Eggs 1 doz 122.00', confidence: 0.92 },
       { text: 'TOTAL DUE', confidence: 0.97 },
-      { text: '₱246.00', confidence: 0.98 },
+      { text: 'PHP 246.00', confidence: 0.98 },
     ];
     const parsed = parsePhilippineReceipt(splitReceipt);
     expect(parsed.total_amount).toBe(246);
     expect(parsed.warnings).not.toContain('missing_total');
+    expect(parsed.items.some((it) => /^php$/i.test(it.name))).toBe(false);
+    expect(parsed.items.length).toBe(2);
   });
 
   it('never silently invents missing total and warns on sparse blurry receipts', () => {

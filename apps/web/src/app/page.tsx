@@ -37,9 +37,9 @@ import {
 
 const APK_DOWNLOAD_URL =
   process.env.NEXT_PUBLIC_APK_DOWNLOAD_URL ||
-  'https://github.com/kylechristianybanez-star/tigomara/releases/download/v1.0.1/Tigomara.apk';
+  'https://github.com/kylechristianybanez-star/tigomara/releases/download/v1.0.2/Tigomara.apk';
 const APK_RELEASE_PAGE_URL =
-  'https://github.com/kylechristianybanez-star/tigomara/releases/tag/v1.0.1';
+  'https://github.com/kylechristianybanez-star/tigomara/releases/tag/v1.0.2';
 
 export default function HomePage() {
   const { t } = useLanguage();
@@ -499,9 +499,12 @@ export default function HomePage() {
               </p>
               <ol className="mt-4 space-y-1.5 text-xs text-[#A4A9B6] list-decimal list-inside flex-1">
                 <li>If you opened this inside Facebook or Messenger, tap <strong className="text-[#FAF8F4]">⋯ → Open in Chrome</strong> first.</li>
-                <li>Tap <strong className="text-[#FAF8F4]">Download Android APK (v1.0.1 · 49.3 MB)</strong> below.</li>
+                <li>Tap <strong className="text-[#FAF8F4]">Download Android APK (v1.0.2 · 49.4 MB)</strong> below.</li>
                 <li>Open the downloaded file, allow installs from your browser, and launch <strong className="text-[#FAF8F4]">Tigomara</strong>.</li>
               </ol>
+              <p className="mt-3 text-[11px] leading-relaxed text-[#8F96A6]">
+                Upgrading or seeing a Play Protect prompt? Uninstall any earlier Tigomara copy first, then tap <strong className="text-[#B9BEC9]">More details → Install anyway</strong>.
+              </p>
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <a
                   href={APK_DOWNLOAD_URL}
@@ -509,7 +512,7 @@ export default function HomePage() {
                   className="tg-sheen inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#D4AF63] to-[#E6C983] px-6 py-3 text-sm font-bold text-[#111215]"
                 >
                   <Download className="h-4 w-4" />
-                  {t('action_download_apk')} (v1.0.1 · 49.3 MB)
+                  {t('action_download_apk')} (v1.0.2 · 49.4 MB)
                 </a>
                 <a
                   href={APK_RELEASE_PAGE_URL}
